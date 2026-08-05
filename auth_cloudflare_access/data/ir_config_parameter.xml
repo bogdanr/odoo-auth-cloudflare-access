@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        The module is inert until cf_access_enabled is set to 1 and
+        cf_access_team_domain / cf_access_aud are configured.
+    -->
+    <record id="cf_access_enabled" model="ir.config_parameter">
+        <field name="key">cf_access_enabled</field>
+        <field name="value">0</field>
+    </record>
+    <record id="cf_access_team_domain" model="ir.config_parameter">
+        <field name="key">cf_access_team_domain</field>
+        <field name="value"></field>
+    </record>
+    <record id="cf_access_aud" model="ir.config_parameter">
+        <field name="key">cf_access_aud</field>
+        <field name="value"></field>
+    </record>
+    <record id="cf_access_auto_create_user" model="ir.config_parameter">
+        <field name="key">cf_access_auto_create_user</field>
+        <field name="value">0</field>
+    </record>
+</odoo>
