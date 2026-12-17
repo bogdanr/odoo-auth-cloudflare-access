@@ -7,7 +7,7 @@ user (e.g. with Microsoft Entra ID). It injects a signed JWT in the
 against the Cloudflare Access team public keys and, on success, logs
 the matching Odoo user in without any extra login step.
 
-Tested on Odoo 19.0.
+Odoo 20.0.
 """
 
 import base64
@@ -25,6 +25,7 @@ from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from odoo import models
 from odoo.exceptions import AccessDenied
 from odoo.http import request
+from odoo.http.session import authenticate
 
 _logger = logging.getLogger(__name__)
 
@@ -89,13 +90,13 @@ class IrHttp(models.AbstractModel):
         # 'cf_access' credential is worthless without a valid Cloudflare JWT.
         credential = {'type': 'cf_access', 'login': email, 'token': token}
         try:
-            request.session.authenticate(request.env, credential)
+            authenticate(request.session, request.env, credential)
             _logger.info('Cloudflare Access auto-login: %s (uid %s)', email, request.session.uid)
         except AccessDenied:
             _logger.warning('Cloudflare Access auto-login denied for %s (no matching active user?)', email)
             if cls._cf_access_auto_create_user():
                 cls._cf_access_create_user(claims, email)
-                request.session.authenticate(request.env, credential)
+                authenticate(request.session, request.env, credential)
                 _logger.info('Cloudflare Access auto-login (created user): %s (uid %s)', email, request.session.uid)
 
     @classmethod
@@ -114,7 +115,7 @@ class IrHttp(models.AbstractModel):
     @classmethod
     def _cf_access_get_param(cls, key, default=None):
         try:
-            return request.env['ir.config_parameter'].sudo().get_param(key, default=default)
+            return request.env['ir.config_parameter'].sudo().get_str(key, default=default)
         except Exception:
             return default
 

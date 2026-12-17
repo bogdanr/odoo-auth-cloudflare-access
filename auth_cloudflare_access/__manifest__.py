@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Cloudflare Access SSO',
-    'version': '19.0.1.1.0',
+    'version': '20.0.1.1.1',
     'category': 'Authentication',
     'summary': 'Automatic login using Cloudflare Access (Cf-Access-Jwt-Assertion)',
     'description': """
@@ -14,9 +14,7 @@ forwards to the origin. This module validates that JWT against the
 Cloudflare Access team public keys (RS256 signature, issuer, audience tag,
 expiry) and logs in the Odoo user whose login equals the token's email.
 
-Tested on Odoo 19.0 (Community and Enterprise). Uses the Odoo 19
-credential-based authentication API, so it will not work on earlier
-releases.
+Odoo 20.0 (Community and Enterprise). The 19.0 version is on the main branch.
 
 Configuration (Settings > Technical > System Parameters):
     * cf_access_enabled:          1 to enable, 0 to disable (default)

@@ -12,7 +12,7 @@ no password**.
 
 <a href="https://github.com/bogdanr/odoo-auth-cloudflare-access"><img src="https://img.shields.io/badge/odoo-19.0-714b67?style=flat-square&amp;labelColor=16140f" alt="Odoo 19.0"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-LGPL--3.0-555049?style=flat-square&amp;labelColor=16140f" alt="License: LGPL-3.0"></a>
-<a href="https://github.com/bogdanr/odoo-auth-cloudflare-access/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/bogdanr/odoo-auth-cloudflare-access/test.yml?branch=main&amp;label=tests&amp;style=flat-square&amp;labelColor=16140f" alt="Tests"></a>
+<a href="https://github.com/bogdanr/odoo-auth-cloudflare-access/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/bogdanr/odoo-auth-cloudflare-access/test.yml?branch=20.0&amp;label=tests&amp;style=flat-square&amp;labelColor=16140f" alt="Tests"></a>
 <a href="https://github.com/bogdanr/odoo-auth-cloudflare-access/issues"><img src="https://img.shields.io/github/issues/bogdanr/odoo-auth-cloudflare-access?style=flat-square&amp;labelColor=16140f" alt="Issues"></a>
 
 **Odoo 19.0** on `main` · **Odoo 20.0** on the [`20.0`](https://github.com/bogdanr/odoo-auth-cloudflare-access/tree/20.0) branch · not compatible with 17/18
