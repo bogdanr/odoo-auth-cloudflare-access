@@ -18,6 +18,7 @@ import threading
 import time
 
 import requests
+from psycopg2.errors import ReadOnlySqlTransaction
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 
@@ -42,7 +43,7 @@ class IrHttp(models.AbstractModel):
     _inherit = 'ir.http'
 
     @classmethod
-    def _authenticate_explicit(cls, auth):
+    def _authenticate_explicit(cls, routing):
         """Try Cloudflare Access SSO before any authentication check."""
         try:
             if not request.session.uid:
@@ -51,9 +52,13 @@ class IrHttp(models.AbstractModel):
             # No matching Odoo user (or 2FA pending): fall through to the
             # regular authentication flow.
             pass
+        except ReadOnlySqlTransaction:
+            # Logging in writes; on a read-only route Odoo retries the request
+            # with a read/write cursor when it sees this error.
+            raise
         except Exception:
             _logger.exception('Cloudflare Access auto-login failed')
-        return super()._authenticate_explicit(auth)
+        return super()._authenticate_explicit(routing)
 
     # ------------------------------------------------------------------
     # Auto-login
@@ -71,7 +76,18 @@ class IrHttp(models.AbstractModel):
         email = (claims.get('email') or '').strip().lower()
         if not email:
             return
-        credential = {'type': 'cf_access', 'login': email}
+        Users = request.env['res.users'].sudo()
+        if not Users.search_count(Users._get_login_domain(email), limit=1):
+            # Unknown identity (e.g. the operator who then logs in as admin): no login attempt, so no
+            # failed-login count against the shared tunnel IP and no LDAP fallback.
+            if not cls._cf_access_auto_create_user():
+                return
+        if request.env.cr.readonly:
+            # Logging in writes: have Odoo retry the request with a read/write cursor
+            raise ReadOnlySqlTransaction('Cloudflare Access login needs a read/write cursor')
+        # The token travels with the credential: res.users re-validates it, so a
+        # 'cf_access' credential is worthless without a valid Cloudflare JWT.
+        credential = {'type': 'cf_access', 'login': email, 'token': token}
         try:
             request.session.authenticate(request.env, credential)
             _logger.info('Cloudflare Access auto-login: %s (uid %s)', email, request.session.uid)
@@ -89,7 +105,7 @@ class IrHttp(models.AbstractModel):
             'name': (claims.get('name') or email).strip() or email,
             'login': email,
             'email': email,
-            'groups_id': [(6, 0, [group_user.id])],
+            'group_ids': [(6, 0, [group_user.id])],
         })
 
     # ------------------------------------------------------------------
@@ -113,6 +129,10 @@ class IrHttp(models.AbstractModel):
     @classmethod
     def _cf_access_aud(cls):
         return cls._cf_access_get_param('cf_access_aud', '')
+
+    @classmethod
+    def _cf_access_required_internal(cls):
+        return cls._cf_access_get_param('cf_access_required_internal', '0') in ('1', 'true', 'True', 'yes')
 
     @classmethod
     def _cf_access_auto_create_user(cls):
@@ -153,29 +173,32 @@ class IrHttp(models.AbstractModel):
             return False
 
         # Bind the token to this Cloudflare Access team via the issuer claim.
-        iss = payload.get('iss') or ''
+        iss = (payload.get('iss') or '').rstrip('/')
         team = cls._cf_access_team_domain()
-        if team and iss and '//%s' % team not in iss:
+        if iss != 'https://%s' % team:
             _logger.warning('Cloudflare Access JWT issuer mismatch (expected %s, got %s)', team, iss)
             return False
 
         # Audience: the claim may be a single string or an array of strings,
         # and the parameter may list several allowed AUD tags.
         allowed = [a.strip() for a in (cls._cf_access_aud() or '').split(',') if a.strip()]
-        if allowed:
-            actual = payload.get('aud')
-            if isinstance(actual, str):
-                actual_list = [actual]
-            elif isinstance(actual, list):
-                actual_list = [a for a in actual if isinstance(a, str)]
-            else:
-                actual_list = []
-            if not any(a in allowed for a in actual_list):
-                _logger.warning(
-                    'Cloudflare Access JWT audience mismatch (expected %s, got %r)',
-                    allowed, actual,
-                )
-                return False
+        if not allowed:
+            # without an audience, tokens of any Access application of the team would pass
+            _logger.warning('Cloudflare Access audience not configured (cf_access_aud)')
+            return False
+        actual = payload.get('aud')
+        if isinstance(actual, str):
+            actual_list = [actual]
+        elif isinstance(actual, list):
+            actual_list = [a for a in actual if isinstance(a, str)]
+        else:
+            actual_list = []
+        if not any(a in allowed for a in actual_list):
+            _logger.warning(
+                'Cloudflare Access JWT audience mismatch (expected %s, got %r)',
+                allowed, actual,
+            )
+            return False
 
         if not payload.get('email'):
             return False
