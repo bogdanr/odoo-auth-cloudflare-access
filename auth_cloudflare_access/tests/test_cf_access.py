@@ -30,9 +30,9 @@ class TestCloudflareAccess(HttpCase):
             "group_ids": [(6, 0, cls.env.ref("base.group_user").ids)],
         })
         ICP = cls.env["ir.config_parameter"].sudo()
-        ICP.set_param("cf_access_enabled", "1")
-        ICP.set_param("cf_access_team_domain", TEAM)
-        ICP.set_param("cf_access_aud", AUD)
+        ICP.set_str("cf_access_enabled", "1")
+        ICP.set_str("cf_access_team_domain", TEAM)
+        ICP.set_str("cf_access_aud", AUD)
 
     def setUp(self):
         super().setUp()
@@ -92,11 +92,11 @@ class TestCloudflareAccess(HttpCase):
         self.assertFalse(self.env["res.users"].search([("login", "=", "nobody@example.com")]))
 
     def test_disabled(self):
-        self.env["ir.config_parameter"].sudo().set_param("cf_access_enabled", "0")
+        self.env["ir.config_parameter"].sudo().set_str("cf_access_enabled", "0")
         self.assertFalse(self._uid_with(self._token()))
 
     def test_no_audience_configured(self):
-        self.env["ir.config_parameter"].sudo().set_param("cf_access_aud", "")
+        self.env["ir.config_parameter"].sudo().set_str("cf_access_aud", "")
         self.assertFalse(self._uid_with(self._token()))
 
     def test_password_login_unaffected(self):
@@ -116,19 +116,19 @@ class TestCloudflareAccess(HttpCase):
 
     def test_required_internal_blocks_password_without_access(self):
         # public host (webshop): no Cloudflare Access header -> internal users can't log in
-        self.env["ir.config_parameter"].sudo().set_param("cf_access_required_internal", "1")
+        self.env["ir.config_parameter"].sudo().set_str("cf_access_required_internal", "1")
         self.user.password = "Pa55word-test"
         self.assertFalse(self._password_login(self.user.login, "Pa55word-test"))
 
     def test_required_internal_allows_password_behind_access(self):
         # the Odoo admin passes Access with another identity (one-time PIN), then uses the password form
-        self.env["ir.config_parameter"].sudo().set_param("cf_access_required_internal", "1")
+        self.env["ir.config_parameter"].sudo().set_str("cf_access_required_internal", "1")
         self.user.password = "Pa55word-test"
         token = self._token(email="operator@example.net")
         self.assertEqual(self._password_login(self.user.login, "Pa55word-test", token), self.user.id)
 
     def test_required_internal_portal_unaffected(self):
-        self.env["ir.config_parameter"].sudo().set_param("cf_access_required_internal", "1")
+        self.env["ir.config_parameter"].sudo().set_str("cf_access_required_internal", "1")
         portal = self.env["res.users"].create({
             "name": "Customer", "login": "customer@example.com", "password": "Cust0mer-pass",
             "group_ids": [(6, 0, self.env.ref("base.group_portal").ids)],
