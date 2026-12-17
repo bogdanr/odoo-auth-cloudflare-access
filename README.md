@@ -15,7 +15,7 @@ no password**.
 <a href="https://github.com/bogdanr/odoo-auth-cloudflare-access/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/bogdanr/odoo-auth-cloudflare-access/test.yml?branch=main&amp;label=tests&amp;style=flat-square&amp;labelColor=16140f" alt="Tests"></a>
 <a href="https://github.com/bogdanr/odoo-auth-cloudflare-access/issues"><img src="https://img.shields.io/github/issues/bogdanr/odoo-auth-cloudflare-access?style=flat-square&amp;labelColor=16140f" alt="Issues"></a>
 
-**Odoo 19.0** on `main` · **Odoo 20.0** on the [`20.0`](https://github.com/bogdanr/odoo-auth-cloudflare-access/tree/20.0) branch · not compatible with 17/18
+**Odoo 19.0** on this branch · **Odoo 20.0** on [`20.0`](https://github.com/bogdanr/odoo-auth-cloudflare-access/tree/20.0) (default) · not compatible with 17/18
 
 </div>
 
@@ -24,8 +24,9 @@ No OAuth provider records, no SAML certificates, no password resets. Cloudflare 
 ## Install
 
 ```sh
-# 1. Drop the folder into your addons path
-cp -r auth_cloudflare_access /opt/odoo/addons/
+# 1. Get the branch matching your Odoo version (main here for 19.0, 20.0 for 20.0) into your addons path
+git clone -b main https://github.com/bogdanr/odoo-auth-cloudflare-access.git
+cp -r odoo-auth-cloudflare-access/auth_cloudflare_access /opt/odoo/addons/
 
 # 2. Install the module
 odoo -d mydb -i auth_cloudflare_access --stop-after-init
@@ -87,7 +88,7 @@ Close the backend paths on the public host at the proxy as well (`/odoo`, `/web`
 
 - ⚡ **Zero extra login.** Pass Cloudflare Access once; Odoo opens directly. Works with any identity provider Cloudflare supports — Microsoft, Okta, Google, GitHub.
 - 🔐 **Secure by construction.** The JWT signature check means the header can't be spoofed even if your origin were reachable directly. Keep the origin restricted to Cloudflare IPs anyway.
-- 🔌 **No OAuth setup in Odoo.** No provider records, no client secrets, no SAML metadata. Four system parameters and you're done.
+- 🔌 **No OAuth setup in Odoo.** No provider records, no client secrets, no SAML metadata. A few system parameters and you're done.
 - 👥 **Optional auto-provisioning.** Set `cf_access_auto_create_user = 1` and new emails create their own Odoo user on first visit.
 - 🧩 **Tiny.** One model override on `ir.http`, one on `res.users`. Easy to audit, easy to remove.
 
